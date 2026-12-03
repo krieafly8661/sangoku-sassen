@@ -1,0 +1,134 @@
+/* くっきりした不透明な色と形だけで組む（光のにじみ・半透明・すりガラスは使わない） */
+:root {
+  --bg: #f2f2f7;
+  --card: #ffffff;
+  --line: #d1d1d6;
+  --text: #1c1c1e;
+  --sub: #6e6e73;
+  --me: #2f6fd6;
+  --foe: #c8372d;
+  --ok: #2f9a4a;
+  --warn: #d98a00;
+  --wound: #f0b9b3;
+  --ap: #7a4fd0;
+  --r: 12px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 15px; }
+button, input, select { font: inherit; color: inherit; }
+button {
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 10px;
+  padding: 8px 12px; cursor: pointer; touch-action: manipulation;
+}
+button:active { background: #e5e5ea; }
+button:disabled { color: #b0b0b5; cursor: default; background: #f7f7f9; }
+button.on { background: var(--me); border-color: var(--me); color: #fff; }
+button.big { width: 100%; padding: 14px; font-size: 17px; font-weight: 600; }
+input, select { background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.hidden { display: none !important; }
+
+#app { max-width: 560px; margin: 0 auto; min-height: 100vh; }
+.screen { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* はじめ */
+#scr-title { padding: 48px 20px; gap: 12px; }
+h1 { margin: 0; font-size: 28px; }
+h1 small { font-size: 16px; color: var(--sub); font-weight: 500; }
+.sub { margin: 0 0 16px; color: var(--sub); }
+.menu { display: flex; flex-direction: column; gap: 12px; }
+.join { display: flex; gap: 8px; }
+.join input { flex: 1; font-size: 17px; text-transform: uppercase; letter-spacing: 2px; }
+.join button { width: auto; }
+.note { color: var(--sub); font-size: 13px; min-height: 1em; }
+
+/* 上の帯 */
+.bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 8px 10px; background: var(--card); border-bottom: 1.5px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.bar h2 { margin: 0; font-size: 17px; text-align: center; }
+.bar button { padding: 6px 10px; }
+
+/* 編成 */
+.edit-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.edit-body h3 { margin: 12px 0 0; font-size: 16px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lbl { font-weight: 600; }
+.hint { margin: 0; color: var(--sub); font-size: 12px; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.slot { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r); padding: 10px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.slot-head { display: flex; align-items: center; gap: 8px; }
+.pos { font-size: 12px; font-weight: 700; color: #fff; background: var(--text); border-radius: 6px; padding: 2px 6px; }
+.slot select { width: 100%; }
+.slot .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.slot .info { font-size: 12px; color: var(--sub); line-height: 1.5; }
+.deck, .cardpool { display: flex; flex-wrap: wrap; gap: 6px; }
+.cardchip { border-radius: 8px; padding: 6px 8px; font-size: 13px; }
+.deck .cardchip { background: #fff4d6; border-color: #e0c060; }
+.cardpool { flex-direction: column; }
+.cardrow { display: flex; align-items: center; gap: 8px; }
+.cardrow .cardchip { flex: none; }
+.warn { color: var(--foe); font-weight: 700; }
+#use-team { width: 100%; margin-top: 4px; }
+.menu > label { display: block; }
+
+/* 対戦 */
+#scr-battle { padding-bottom: 8px; }
+.side { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; }
+.unit { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 6px; position: relative; min-height: 96px; }
+.foe .unit { border-color: #e8b4b0; }
+.me .unit { border-color: #aac4ee; }
+.unit.down { background: #e5e5ea; color: var(--sub); }
+.unit.flash { border-color: var(--text); }
+.unit.pickable { border-color: var(--warn); border-width: 3px; cursor: pointer; }
+.unit .uname { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unit .upos { font-size: 11px; color: var(--sub); }
+.gauge { height: 8px; background: #e5e5ea; border-radius: 4px; overflow: hidden; display: flex; margin-top: 4px; }
+.gauge .tr { background: var(--ok); }
+.foe .gauge .tr { background: var(--foe); }
+.me .gauge .tr { background: var(--me); }
+.gauge .wd { background: var(--wound); }
+.gauge.apg { height: 5px; }
+.gauge.apg .apv { background: var(--ap); }
+.unit .nums { font-size: 12px; display: flex; justify-content: space-between; margin-top: 2px; }
+.unit .nums .w { color: #b5554b; }
+.unit .sts { font-size: 11px; line-height: 1.3; margin-top: 3px; min-height: 14px; }
+.unit .sts span { display: inline-block; background: #eef; border-radius: 4px; padding: 0 3px; margin: 1px 2px 0 0; }
+.unit .sts span.bad { background: #fde3e0; }
+.unit .pop { position: absolute; right: 4px; top: 2px; font-weight: 800; font-size: 15px; }
+.pop.dmg { color: var(--foe); }
+.pop.heal { color: var(--ok); }
+.pop.buff { color: var(--me); font-size: 12px; }
+.pop.st { color: var(--warn); font-size: 12px; }
+
+.mid { padding: 0 8px; }
+.ticker { background: var(--text); color: #fff; border-radius: 10px; padding: 8px 10px; min-height: 40px; font-size: 13px; line-height: 1.4; }
+
+.orders { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.ord-unit { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r); padding: 8px; }
+.ord-unit .h { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.ord-unit .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.ord-unit .btns button { font-size: 13px; padding: 6px 8px; }
+.ord-unit .btns button.assault.on { background: #b5552b; border-color: #b5552b; }
+.hand { display: flex; flex-wrap: wrap; gap: 6px; }
+.hand button { background: #fff4d6; border-color: #e0c060; font-size: 13px; }
+.hand button.on { background: #8a6a00; border-color: #8a6a00; color: #fff; }
+.go { background: var(--text); color: #fff; border-color: var(--text); }
+.go:active { background: #3a3a3c; }
+.desc { font-size: 12px; color: var(--sub); }
+
+.logpanel { position: fixed; inset: 52px 0 0 0; max-width: 560px; margin: 0 auto; background: var(--card); overflow-y: auto; z-index: 8; border-top: 1.5px solid var(--line); }
+#log { padding: 10px; font-size: 13px; line-height: 1.55; }
+#log div.round { font-weight: 700; margin-top: 8px; }
+#log div.ptac { color: var(--me); }
+#log div.etac { color: var(--foe); }
+#log div.card { color: #8a6a00; font-weight: 600; }
+#log div.dead, #log div.sys { font-weight: 700; }
+#log div.heal { color: var(--ok); }
+#log div.ctrl { color: var(--warn); }
+
+.modal { position: fixed; inset: 0; background: rgb(28 28 30); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 20px; }
+.modal-box { background: var(--card); border-radius: 16px; padding: 20px; max-width: 360px; width: 100%; text-align: center; }
+.modal-box p { font-size: 17px; white-space: pre-line; }
+#modal-btns { display: flex; flex-direction: column; gap: 8px; }
+
+/* 待合 */
+.lobby-body { padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; }
+.code { font-size: 44px; font-weight: 800; letter-spacing: 8px; }

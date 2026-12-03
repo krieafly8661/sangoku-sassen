@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>三国志カードゲーム（仮）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- はじめの画面 -->
+  <section id="scr-title" class="screen">
+    <h1>三国志カードゲーム<small>（仮）</small></h1>
+    <p class="sub">対戦の試作版　絵と音はまだありません</p>
+    <div class="menu">
+      <label class="lbl">使う編成 <select id="use-team"></select></label>
+      <button class="big" data-go="cpu">コンピュータと戦う</button>
+      <button class="big" data-go="host">部屋を作って友だちと戦う</button>
+      <div class="join">
+        <input id="join-code" placeholder="部屋の番号（5文字）" maxlength="5" autocomplete="off">
+        <button class="big" data-go="join">部屋に入る</button>
+      </div>
+      <button data-go="edit">部隊を編成する</button>
+    </div>
+    <p class="note" id="title-note"></p>
+  </section>
+
+  <!-- 編成 -->
+  <section id="scr-edit" class="screen hidden">
+    <header class="bar">
+      <button data-go="back">戻る</button>
+      <h2>編成</h2>
+      <span></span>
+    </header>
+    <div class="edit-body">
+      <div class="row">
+        <span class="lbl">編成</span>
+        <div id="ed-slots-tabs" class="seg"></div>
+      </div>
+      <p class="hint">5つまで保存できます。ここで選んだ編成で戦います。</p>
+      <div class="row">
+        <label>部隊の名前 <input id="ed-name" maxlength="12"></label>
+      </div>
+      <div class="row">
+        <span class="lbl">兵種</span>
+        <div id="ed-type" class="seg"></div>
+      </div>
+      <p class="hint">騎→盾→弓→槍→騎 の順に有利（与える被害×1.15、受ける被害×0.85）</p>
+      <div id="ed-slots"></div>
+      <h3>計略カードの山札 <span id="ed-deck-count"></span></h3>
+      <p class="hint">6枚。同じカードは2枚まで。3ターンに1回使える。</p>
+      <div id="ed-deck" class="deck"></div>
+      <div id="ed-cards" class="cardpool"></div>
+      <h3>見本の部隊</h3>
+      <div id="ed-presets" class="seg"></div>
+      <p class="note" id="ed-msg"></p>
+    </div>
+  </section>
+
+  <!-- 待合（通信） -->
+  <section id="scr-lobby" class="screen hidden">
+    <header class="bar">
+      <button data-go="leave">やめる</button>
+      <h2>通信対戦</h2>
+      <span></span>
+    </header>
+    <div class="lobby-body">
+      <div id="lobby-code" class="code"></div>
+      <p id="lobby-msg"></p>
+      <button id="lobby-copy" class="hidden">招待リンクをコピー</button>
+    </div>
+  </section>
+
+  <!-- 対戦 -->
+  <section id="scr-battle" class="screen hidden">
+    <header class="bar">
+      <button data-go="leave">退却</button>
+      <h2 id="bt-title">第1ターン</h2>
+      <button id="bt-log-toggle">記録</button>
+    </header>
+    <div id="side1" class="side foe"></div>
+    <div id="mid" class="mid">
+      <div id="ticker" class="ticker"></div>
+    </div>
+    <div id="side0" class="side me"></div>
+    <div id="orders" class="orders"></div>
+    <div id="logpanel" class="logpanel hidden"><div id="log"></div></div>
+  </section>
+
+  <div id="modal" class="modal hidden"><div class="modal-box"><p id="modal-text"></p><div id="modal-btns"></div></div></div>
+</div>
+
+<script src="data.js"></script>
+<script src="tactics.js"></script>
+<script src="generals.js"></script>
+<script src="battle.js"></script>
+<script src="ai.js"></script>
+<script src="net.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
