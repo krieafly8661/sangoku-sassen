@@ -88,6 +88,20 @@
     <div id="logpanel" class="logpanel hidden"><div id="log"></div></div>
   </section>
 
+  <!-- 武将・戦法を選ぶ（検索つき） -->
+  <div id="picker" class="picker hidden">
+    <header class="bar">
+      <button id="pk-close">閉じる</button>
+      <h2 id="pk-title"></h2>
+      <span id="pk-count" class="pk-count"></span>
+    </header>
+    <div class="pk-top">
+      <input id="pk-q" type="search" placeholder="名前・陣営・効果で検索（例：混乱）" autocomplete="off">
+      <div id="pk-filters" class="seg"></div>
+    </div>
+    <div id="pk-list" class="pk-list"></div>
+  </div>
+
   <div id="modal" class="modal hidden"><div class="modal-box"><p id="modal-text"></p><div id="modal-btns"></div></div></div>
 </div>
 

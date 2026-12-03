@@ -149,18 +149,7 @@ function renderEdit() {
     const box = h('div', 'slot');
     const head = h('div', 'slot-head');
     head.append(h('span', 'pos', POS_NAME[i] + (i === 0 ? '（主将）' : '')));
-    const sel = h('select');
-    const groups = {};
-    for (const id in GENERALS) {
-      const gg = GENERALS[id];
-      if (!groups[gg.faction]) { groups[gg.faction] = h('optgroup'); groups[gg.faction].label = gg.faction; sel.append(groups[gg.faction]); }
-      const o = h('option', '', `${gg.name}（${TROOP_TYPES.map(x => x + gg.apt[x]).join(' ')}）`);
-      o.value = id; o.selected = id === m.gid;
-      if (id !== m.gid && t.members.some(x => x.gid === id)) o.disabled = true;
-      groups[gg.faction].append(o);
-    }
-    sel.onchange = () => { m.gid = sel.value; changed(); };
-    head.append(sel);
+    head.append(pickBtn(`${g.name}（${g.faction}）`, () => pickGeneral(t, i, changed)));
     box.append(head);
 
     const apt = g.apt[t.type];
@@ -175,21 +164,7 @@ function renderEdit() {
 
     const grid = h('div', 'grid');
     [0, 1].forEach(j => {
-      const s2 = h('select');
-      const none = h('option', '', '（戦法なし）'); none.value = ''; s2.append(none);
-      for (const kind of ['active', 'assault', 'command', 'passive', 'troop', 'formation']) {
-        const og = h('optgroup'); og.label = KIND_NAME[kind] + '戦法';
-        for (const id of LEARNABLE.filter(x => TACTICS[x].kind === kind)) {
-          const tc = TACTICS[id];
-          const o = h('option', '', `${tc.name}（${tc.q}${tc.troop ? '・' + tc.troop + '兵' : ''}${tc.only ? '・' + tc.only + '兵のみ' : ''}${tc.cost ? '・' + tc.cost : ''}）`);
-          o.value = id; o.selected = m.tactics[j] === id;
-          if (m.tactics[1 - j] === id || g.own === id) o.disabled = true;
-          og.append(o);
-        }
-        s2.append(og);
-      }
-      s2.onchange = () => { m.tactics[j] = s2.value || null; changed(); };
-      grid.append(s2);
+      grid.append(pickBtn(m.tactics[j] ? TACTICS[m.tactics[j]].name : null, () => pickTactic(t, i, j, changed), `戦法${j + 1}：`));
     });
     box.append(grid);
     for (const id of m.tactics.filter(Boolean)) {
@@ -221,6 +196,140 @@ function renderEdit() {
   for (const id in PRESETS) pre.append(btn(PRESETS[id].name, () => { const nm = t.name; App.team = clone(PRESETS[id]); App.team.name = nm; changed(); }));
   $('#ed-msg').textContent = teamProblems(t).join('　');
 }
+// ---------- 武将・戦法を選ぶ画面（検索つき） ----------
+const Picker = { items: [], filters: [], filter: 'all', onPick: null };
+// 検索用に文字をそろえる：カタカナ→ひらがな、全角英数→半角、小文字
+function norm(s) {
+  return String(s).toLowerCase()
+    .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .replace(/[Ａ-Ｚａ-ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0).toLowerCase());
+}
+function pickBtn(label, on, prefix) {
+  const b = btn('', on, 'pickbtn');
+  const s = h('span', '', prefix || '');
+  if (label) s.append(label); else s.append(h('span', 'none', '（なし）'));
+  b.append(s);
+  return b;
+}
+function openPicker({ title, items, filters, onPick }) {
+  Picker.items = items.map(it => ({ ...it, key: norm(it.text) }));
+  Picker.filters = filters; Picker.filter = 'all'; Picker.onPick = onPick;
+  $('#pk-title').textContent = title;
+  $('#pk-q').value = '';
+  $('#picker').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  renderPicker();
+  const cur = $('#pk-list .cur');
+  if (cur) cur.scrollIntoView({ block: 'center' });
+}
+function closePicker() { $('#picker').classList.add('hidden'); document.body.style.overflow = ''; }
+function renderPicker() {
+  const fbox = $('#pk-filters'); fbox.innerHTML = '';
+  for (const [id, label] of Picker.filters) fbox.append(btn(label, () => { Picker.filter = id; renderPicker(); }, id === Picker.filter ? 'on' : ''));
+  const words = norm($('#pk-q').value).split(/[\s　]+/).filter(Boolean);
+  const list = $('#pk-list'); list.innerHTML = ''; list.scrollTop = 0;
+  let n = 0;
+  for (const it of Picker.items) {
+    if (it.always) { if (words.length || Picker.filter !== 'all') continue; }
+    else {
+      if (Picker.filter !== 'all' && !it.groups.includes(Picker.filter)) continue;
+      if (!words.every(w => it.key.includes(w))) continue;
+      n++;
+    }
+    const b = h('button', 'pk-item' + (it.cur ? ' cur' : ''));
+    it.render(b);
+    if (it.why) { b.disabled = true; b.querySelector('.pk-h').append(h('span', 'pk-why', it.why)); }
+    else b.onclick = () => { closePicker(); Picker.onPick(it.id); };
+    list.append(b);
+  }
+  if (!n) list.append(h('div', 'pk-empty', '見つかりません'));
+  $('#pk-count').textContent = n + '件';
+}
+$('#pk-q').addEventListener('input', renderPicker);
+$('#pk-close').onclick = closePicker;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#picker').classList.contains('hidden')) closePicker(); });
+
+function tag(text, color) { const s = h('span', 'pk-tag', text); s.style.background = color; return s; }
+const Q_COLOR = { S: '#c27a00', A: '#7a4fd0' };
+const KIND_COLOR = { command: '#2f6fd6', active: '#c8372d', assault: '#b5552b', passive: '#2f9a4a', troop: '#5a5a5f', formation: '#3a6a8a' };
+// 戦法 → それを伝承する武将の名前
+function inheritOf(tid) { return Object.values(GENERALS).filter(g => g.inherit === tid).map(g => g.name); }
+function tacticHead(b, id) {
+  const tc = TACTICS[id];
+  const hd = h('div', 'pk-h');
+  hd.append(h('span', 'pk-name', tc.name));
+  if (tc.q) hd.append(tag(tc.q, Q_COLOR[tc.q] || '#6e6e73'));
+  hd.append(tag(KIND_NAME[tc.kind], KIND_COLOR[tc.kind]));
+  const meta = [];
+  if (tc.cost) meta.push('行動力' + tc.cost);
+  if (tc.troop) meta.push(tc.troop + '兵の兵種戦法');
+  if (tc.only) meta.push(tc.only + '兵のみ');
+  const inh = inheritOf(id);
+  if (inh.length) meta.push('伝承：' + inh.join('・'));
+  if (meta.length) hd.append(h('span', 'pk-meta', meta.join('　')));
+  b.append(hd);
+}
+
+function pickTactic(team, i, j, changed) {
+  const m = team.members[i];
+  const g = GENERALS[m.gid];
+  const items = [{
+    id: null, always: true, cur: !m.tactics[j], text: '',
+    render: b => { const hd = h('div', 'pk-h'); hd.append(h('span', 'pk-name', '（戦法を外す）')); b.append(hd); },
+  }];
+  for (const id of LEARNABLE) {
+    const tc = TACTICS[id];
+    let why = '';
+    if (g.own === id) why = 'この武将の自帯戦法';
+    else if (m.tactics[1 - j] === id) why = `戦法${2 - j}で選択中`;
+    items.push({
+      id, cur: m.tactics[j] === id, why,
+      groups: [tc.kind, tc.q],
+      text: [tc.name, tc.q + '戦法', KIND_NAME[tc.kind] + '戦法', tc.troop ? tc.troop + '兵' : '', tc.only || '', describe(id), inheritOf(id).join(' ')].join(' '),
+      render: b => {
+        tacticHead(b, id);
+        const d = h('div', 'pk-d', describe(id));
+        if (!usableIn(team, id)) d.append(h('b', 'warn', `（${team.type}兵では働かない）`));
+        b.append(d);
+      },
+    });
+  }
+  const filters = [['all', 'すべて'], ...['command', 'active', 'assault', 'passive', 'troop', 'formation'].map(k => [k, KIND_NAME[k]]), ['S', 'S戦法'], ['A', 'A戦法']];
+  openPicker({ title: `${g.name}の戦法${j + 1}`, items, filters, onPick: id => { m.tactics[j] = id; changed(); } });
+}
+
+function pickGeneral(team, i, changed) {
+  const m = team.members[i];
+  const items = [];
+  for (const id in GENERALS) {
+    const g = GENERALS[id];
+    const other = team.members.findIndex((x, k) => k !== i && x.gid === id);
+    items.push({
+      id, cur: id === m.gid, why: other >= 0 ? `${POS_NAME[other]}にいる` : '',
+      groups: [g.faction],
+      text: [g.name, g.faction, g.own ? TACTICS[g.own].name + ' ' + describe(g.own) : g.domestic, g.inherit ? '伝承 ' + TACTICS[g.inherit].name : '',
+        TROOP_TYPES.filter(x => g.apt[x] === 'S').map(x => x + 's').join(' ')].join(' '),
+      render: b => {
+        const hd = h('div', 'pk-h');
+        hd.append(h('span', 'pk-name', g.name), tag(g.faction, FACTION_COLOR[g.faction] || '#6e6e73'));
+        hd.append(h('span', 'pk-meta', TROOP_TYPES.map(x => x + g.apt[x]).join(' ') + `（${team.type}兵は${g.apt[team.type]}）`));
+        b.append(hd);
+        b.append(h('div', 'pk-meta', STAT_KEYS.map(k => STAT_NAME[k] + g.stats[k]).join(' ')));
+        const d = h('div', 'pk-d');
+        if (g.own) {
+          const tc = TACTICS[g.own];
+          d.append(h('b', '', `自帯【${tc.name}】${tc.q || ''}・${KIND_NAME[tc.kind]}${tc.cost ? '・行動力' + tc.cost : ''}`), '：' + describe(g.own));
+          if (!usableIn(team, g.own)) d.append(h('b', 'warn', `（${team.type}兵では働かない）`));
+        } else d.append(h('b', '', `自帯【${g.domestic}】`), '：内政戦法なので、戦闘では効かない');
+        b.append(d);
+        if (g.inherit) b.append(h('div', 'pk-meta', `伝承戦法【${TACTICS[g.inherit].name}】`));
+      },
+    });
+  }
+  const factions = [...new Set(Object.values(GENERALS).map(g => g.faction))];
+  openPicker({ title: `${POS_NAME[i]}${i === 0 ? '（主将）' : ''}の武将`, items, filters: [['all', 'すべて'], ...factions.map(f => [f, f])], onPick: id => { m.gid = id; changed(); } });
+}
+
 function usableIn(team, tid) {
   const tc = TACTICS[tid];
   return !(tc.troop && tc.troop !== team.type) && !(tc.only && !tc.only.includes(team.type));
